@@ -1,0 +1,50 @@
+🏛️ TacnaActiva — Portal Ciudadano de Participación y Emprendimiento (TEP)
+
+Plataforma web mobile-first diseñada bajo el enfoque TEP (Tecnologías del Empoderamiento y la Participación) para la provincia de Tacna, Perú. Permite a los ciudadanos acreditados proponer iniciativas distritales, respaldar propuestas con firma única, simular la distribución del Presupuesto Participativo y articularse con emprendimientos locales de impacto.
+
+✨ Funcionalidades Principales
+
+Muro Ciudadano por Distritos: Filtrado por los 11 distritos de la provincia de Tacna y 5 categorías (Agua y Sostenibilidad, Seguridad Vecinal, Comercio y Turismo, Educación y Juventud y Otros).
+
+Acreditación Ciudadana (Estándar RENIEC): Registro estructurado con campos oficiales del DNI peruano, validación de mayoría de edad y privacidad estricta (ningún DNI ni nombre civil se expone públicamente; los vecinos participan mediante su alias verificado).
+
+Flujo de Aprobación Administrativa: Las propuestas ciudadanas ingresan como solicitudes pendientes al Panel Admin, donde el comité evaluador las aprueba u observa y define la cantidad exacta de firmas requeridas.
+
+Gestión Multi-Administrador: Permite autorizar nuevos números de DNI como administradores con contraseña individual y enmascaramiento de datos.
+
+Presupuesto Participativo Interactivo (S/ 100,000): Simulador en tiempo real conectado dinámicamente a las iniciativas aprobadas.
+
+Directorio de Emprendimientos de Impacto: Red local de organizaciones tacneñas listas para articular proyectos vecinales.
+
+Diseño Adaptado a Celulares (Mobile-First): Barra de navegación inferior fija tipo app, modales tipo Bottom Sheet y persistencia automática en localStorage.
+
+📁 Estructura del Repositorio
+
+tacna-activa/
+├── index.html      # Aplicación completa (renombrar tacna_activa.html a index.html)
+├── README.md       # Documentación del proyecto
+├── .gitignore      # Archivos ignorados por Git
+└── LICENSE         # Licencia de uso (MIT)
+
+
+🚀 Cómo publicar en GitHub Pages
+
+Crea un nuevo repositorio en GitHub (por ejemplo, tacna-activa).
+
+Descarga tu archivo tacna_activa.html y renómbralo a index.html.
+
+Sube index.html, README.md, .gitignore y LICENSE a la rama main de tu repositorio.
+
+Ve a Settings (Configuración) → Pages.
+
+En Branch, selecciona main y la carpeta / (root), luego haz clic en Save.
+
+En unos minutos tu web estará en línea en: https://tu-usuario.github.io/tacna-activa/.
+
+💻 Ejecución Local
+
+No requiere instalación de dependencias ni compilación. Solo abre index.html en cualquier navegador moderno o usa una extensión como Live Server en VS Code.
+
+🔒 Privacidad y Datos
+
+Este prototipo opera 100% en el navegador utilizando localStorage para demostración y validación local, aplicando medidas de enmascaramiento y privacidad alineadas con la Ley N.° 29733 (Ley de Protección de Datos Personales del Perú). Para un despliegue oficial en producción, se recomienda integrar un servidor backend seguro y la pasarela oficial ID Perú / RENIEC.

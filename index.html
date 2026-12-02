@@ -942,27 +942,29 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                             <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Primer Apellido *</label>
-                            <input type="text" id="reg-paterno" required placeholder="Apellido Paterno" class="min-h-[46px] w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm uppercase focus:ring-2 focus:ring-mpt-700 focus:outline-none">
+                            <input type="text" id="reg-paterno" required oninput="liveValidateIdentityFields()" placeholder="Apellido Paterno" class="min-h-[46px] w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm uppercase focus:ring-2 focus:ring-mpt-700 focus:outline-none">
                         </div>
                         <div>
                             <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Segundo Apellido *</label>
-                            <input type="text" id="reg-materno" required placeholder="Apellido Materno" class="min-h-[46px] w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm uppercase focus:ring-2 focus:ring-mpt-700 focus:outline-none">
+                            <input type="text" id="reg-materno" required oninput="liveValidateIdentityFields()" placeholder="Apellido Materno" class="min-h-[46px] w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm uppercase focus:ring-2 focus:ring-mpt-700 focus:outline-none">
                         </div>
                         <div>
                             <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Prenombres *</label>
-                            <input type="text" id="reg-prenombres" required placeholder="Nombres completos" class="min-h-[46px] w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm uppercase focus:ring-2 focus:ring-mpt-700 focus:outline-none">
+                            <input type="text" id="reg-prenombres" required oninput="liveValidateIdentityFields()" placeholder="Nombres completos" class="min-h-[46px] w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm uppercase focus:ring-2 focus:ring-mpt-700 focus:outline-none">
                         </div>
                     </div>
+                    <!-- Indicador en tiempo real de validación de nombres y apellidos -->
+                    <div id="name-validation-feedback" class="hidden text-xs px-3 py-2 rounded-xl border font-semibold flex items-center gap-2"></div>
 
                     <!-- Fila 3: Fechas Oficiales, Sexo y Estado Civil (1 col en móvil, 2/4 en tablet/desktop) -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <div>
                             <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Fecha Nacimiento *</label>
-                            <input type="date" id="reg-birth" required class="min-h-[46px] w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-xs focus:ring-2 focus:ring-mpt-700 focus:outline-none">
+                            <input type="date" id="reg-birth" required oninput="liveValidateIdentityFields()" class="min-h-[46px] w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-xs focus:ring-2 focus:ring-mpt-700 focus:outline-none">
                         </div>
                         <div>
                             <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Fecha Emisión DNI *</label>
-                            <input type="date" id="reg-issue" required class="min-h-[46px] w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-xs focus:ring-2 focus:ring-mpt-700 focus:outline-none">
+                            <input type="date" id="reg-issue" required oninput="liveValidateIdentityFields()" class="min-h-[46px] w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-xs focus:ring-2 focus:ring-mpt-700 focus:outline-none">
                         </div>
                         <div>
                             <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Sexo *</label>
@@ -981,6 +983,8 @@
                             </select>
                         </div>
                     </div>
+                    <!-- Indicador en tiempo real de año de nacimiento y vigencia vital -->
+                    <div id="vital-validation-feedback" class="hidden text-xs px-3 py-2 rounded-xl border font-semibold flex items-center gap-2"></div>
 
                     <!-- Fila 4: Distrito en Tacna y Contraseña -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1279,6 +1283,289 @@
         }
 
         // --- 2. UTILIDADES DE PRIVACIDAD Y VALIDACIÓN RENIEC ---
+        const MAX_LIVING_AGE = 110; // Límite demográfico máximo de supervivencia humana verificable
+
+        // Palabras ficticias, de prueba o inválidas bloqueadas como nombres o apellidos
+        const FAKE_NAME_BLACKLIST = new Set([
+            'TEST', 'PRUEBA', 'PRUEBAS', 'ADMIN', 'ADMINISTRADOR', 'USUARIO', 'USER',
+            'FAKE', 'FALSO', 'FALSA', 'NOMBRE', 'NOMBRES', 'APELLIDO', 'APELLIDOS',
+            'PRENOMBRE', 'PRENOMBRES', 'ANONIMO', 'ANONIMA', 'NINGUNO', 'NINGUNA',
+            'DESCONOCIDO', 'DESCONOCIDA', 'FULANO', 'FULANA', 'MENGANO', 'ZUTANO',
+            'PERENGANO', 'PEPITO', 'DEMO', 'EJEMPLO', 'SAMPLE', 'RANDOM', 'ASDF',
+            'ASDFG', 'QWERTY', 'ZXCV', 'ZXCVB', 'HOLA', 'CHAO', 'NADA', 'NULL',
+            'UNDEFINED', 'SINNOMBRE', 'RENIEC', 'GOKU', 'BATMAN', 'SUPERMAN',
+            'SPIDERMAN', 'NARUTO', 'PIKACHU', 'BARBIE', 'SHREK', 'JAJA', 'JAJAJA',
+            'JEJE', 'JEJEJE', 'XXXX', 'ZZZZ', 'AAAA', 'BBBB'
+        ]);
+
+        // Conectores válidos en nombres y apellidos compuestos en español
+        const NAME_CONNECTORS = new Set(['DE', 'LA', 'DEL', 'LAS', 'LOS', 'Y', 'DA', 'DO', 'DOS', 'SAN', 'SANTA', 'MC', 'MAC', 'VAN', 'VON']);
+
+        // Catálogo onomástico de referencia (nombres y apellidos reales frecuentes en Perú y Tacna)
+        const REAL_PERUVIAN_NAMES = new Set([
+            'JUAN', 'JOSE', 'LUIS', 'CARLOS', 'JORGE', 'MIGUEL', 'PEDRO', 'JESUS', 'ANGEL', 'VICTOR',
+            'MANUEL', 'CESAR', 'DAVID', 'DANIEL', 'DIEGO', 'ALEXANDER', 'ALEX', 'ANDRES', 'ANTONIO',
+            'CHRISTIAN', 'CRISTIAN', 'EDGAR', 'EDUARDO', 'EDWIN', 'ELIAS', 'ENRIQUE', 'ERICK', 'FERNANDO',
+            'FRANCISCO', 'GABRIEL', 'GUILLERMO', 'GUSTAVO', 'HECTOR', 'HENRY', 'HUGO', 'IVAN', 'JAVIER',
+            'JEAN', 'JHON', 'JHONATAN', 'JOHN', 'JONATHAN', 'JULIO', 'KEVIN', 'LEONARDO', 'MARCO', 'MARCOS',
+            'MARIO', 'MARTIN', 'MATEO', 'MAURICIO', 'NICOLAS', 'OMAR', 'OSCAR', 'PABLO', 'PAUL', 'RAFAEL',
+            'RAUL', 'RENATO', 'RICARDO', 'ROBERTO', 'RODRIGO', 'ROGER', 'RONALD', 'RUBEN', 'SAMUEL',
+            'SANTIAGO', 'SEBASTIAN', 'SERGIO', 'WALTER', 'WILBER', 'WILLIAM', 'WILSON', 'YERSON', 'BRAYAN',
+            'MARIA', 'ANA', 'ROSA', 'CARMEN', 'LUZ', 'ELENA', 'PATRICIA', 'ELIZABETH', 'JUANA', 'MARTHA',
+            'GLADYS', 'SONIA', 'SILVIA', 'NORMA', 'MERCEDES', 'ESTHER', 'MILAGROS', 'DIANA', 'ANDREA',
+            'CLAUDIA', 'KAREN', 'KATHERINE', 'KELLY', 'LAURA', 'LESLIE', 'LILIANA', 'LORENA', 'LUCIA',
+            'MARIBEL', 'MARISOL', 'MAYRA', 'MELISSA', 'MIRIAM', 'MONICA', 'NANCY', 'NATALIA', 'NOEMI',
+            'OLGA', 'PAOLA', 'PAMELA', 'ROCIO', 'ROXANA', 'RUTH', 'SANDRA', 'SARA', 'SOFIA', 'SUSANA',
+            'TERESA', 'VALERIA', 'VANESSA', 'VERONICA', 'VICTORIA', 'VIVIANA', 'WENDY', 'YANETH', 'YESENIA',
+            'YESSICA', 'YOHANA', 'YOLANDA', 'ZULEMA', 'CAMILA', 'ALESSANDRA', 'ARIANA', 'BRENDA', 'CARLA',
+            'CAROLINA', 'CYNTHIA', 'DANIELA', 'EVELYN', 'FABIOLA', 'FIORELLA', 'GABRIELA', 'GIANELLA',
+            'GRECIA', 'INGRID', 'ISABEL', 'JESSICA', 'JHOANA', 'JIMENA', 'JOHANA', 'KARLA', 'KIMBERLY',
+            'LIZ', 'LIZETH', 'LUISA', 'MAGALY', 'MARIELA', 'MARITZA', 'NICOLE', 'PIERO', 'RENZO', 'FABRICIO'
+        ]);
+
+        const REAL_PERUVIAN_SURNAMES = new Set([
+            'QUISPE', 'FLORES', 'RODRIGUEZ', 'SANCHEZ', 'GARCIA', 'ROJAS', 'DIAZ', 'TORRES', 'LOPEZ',
+            'GONZALES', 'GONZALEZ', 'PEREZ', 'CHAVEZ', 'VASQUEZ', 'RAMOS', 'MENDOZA', 'RUIZ', 'ESPINOZA',
+            'CASTILLO', 'RAMIREZ', 'HUAMAN', 'MAMANI', 'CRUZ', 'CONDORI', 'VARGAS', 'FERNANDEZ', 'GUTIERREZ',
+            'SILVA', 'MORALES', 'CASTRO', 'ROMERO', 'MARTINEZ', 'GOMEZ', 'MEDINA', 'PAREDES', 'SALAZAR',
+            'DELGADO', 'AGUILAR', 'HERRERA', 'ORTIZ', 'NAVARRO', 'REYES', 'JIMENEZ', 'MORENO', 'ALVAREZ',
+            'RIVERA', 'LEON', 'CAMPOS', 'CORDOVA', 'VEGA', 'PALOMINO', 'MEJIA', 'SOTO', 'CARRASCO',
+            'CHAMBILLA', 'CHOQUE', 'MAQUERA', 'TICONA', 'APAZA', 'HUANCA', 'NINA', 'CUTIPA', 'ALANOCA',
+            'COPAJA', 'VELASQUEZ', 'CCAHUANA', 'VILCA', 'ZEGARRA', 'PORTUGAL', 'BOLOGNESI', 'VALDEZ',
+            'LLANOS', 'CALIZAYA', 'LAURA', 'CCAMA', 'YUFRA', 'AROCUTIPA', 'CAHUANA', 'LIMACHE', 'MARCA',
+            'PACO', 'QUENTA', 'SUCAPUCA', 'TURPO', 'VIZCARRA', 'ZAPANA', 'ACOSTA', 'ALFARO', 'ARCE',
+            'ARIAS', 'AVILA', 'AYALA', 'BARRIOS', 'BAUTISTA', 'BENITES', 'BRAVO', 'CABRERA', 'CACERES',
+            'CALDERON', 'CARDENAS', 'CARRILLO', 'CARVAJAL', 'CERNA', 'CISNEROS', 'CONTRERAS', 'CORNEJO',
+            'CORONEL', 'CORTEZ', 'CRISTOBAL', 'CUEVA', 'DAVILA', 'DOMINGUEZ', 'DURAN', 'ESCOBAR', 'ESTRADA',
+            'FARFAN', 'FIGUEROA', 'FUENTES', 'GALVEZ', 'GAMARRA', 'GUERRA', 'GUERRERO', 'GUEVARA', 'GUZMAN',
+            'HERNANDEZ', 'HIDALGO', 'IBARRA', 'JUAREZ', 'LARA', 'LAZO', 'LINARES', 'LOZANO', 'LUNA',
+            'MALDONADO', 'MANRIQUE', 'MARIN', 'MARQUEZ', 'MATOS', 'MENDEZ', 'MERCADO', 'MEZA', 'MIRANDA',
+            'MOLINA', 'MONTES', 'MONTOYA', 'MORA', 'MUNOZ', 'NUNEZ', 'OCHOA', 'OLIVERA', 'OROZCO',
+            'ORTEGA', 'OSORIO', 'PACHECO', 'PADILLA', 'PALACIOS', 'PEÑA', 'PENA', 'PERALTA', 'PINEDA',
+            'PINO', 'PONCE', 'PORRAS', 'PRADO', 'PRIETO', 'PUMA', 'QUEVEDO', 'QUINTANA', 'QUIROZ',
+            'REATEGUI', 'RENTERIA', 'RIOS', 'ROBLES', 'ROCA', 'ROLDAN', 'ROSALES', 'ROSAS', 'SAAVEDRA',
+            'SALAS', 'SALCEDO', 'SALGADO', 'SALINAS', 'SANDOVAL', 'SANTOS', 'SEGURA', 'SERRANO', 'SOLIS',
+            'SUAREZ', 'TAPIA', 'TEJADA', 'TOLEDO', 'TRUJILLO', 'VALDIVIA', 'VALENCIA', 'VALERA', 'VALLE',
+            'VALLEJOS', 'VERA', 'VIDAL', 'VILLANUEVA', 'VILLAR', 'YANEZ', 'ZAMBRANO', 'ZAMORA', 'ZAPATA',
+            'ZAVALA', 'ZUNIGA'
+        ]);
+
+        function normalizeSpanishToken(str) {
+            return (str || '')
+                .trim()
+                .toUpperCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/\s+/g, ' ');
+        }
+
+        function validateRealNameField(rawValue, fieldType) {
+            const cleaned = (rawValue || '').trim().replace(/\s+/g, ' ').toUpperCase();
+            if (!cleaned) return { valid: false, reason: 'Campo obligatorio.' };
+
+            // Solo letras del alfabeto español, espacios, guion o apóstrofe (sin números ni símbolos)
+            if (!/^[A-ZÁÉÍÓÚÜÑ]+(?:[\s'-][A-ZÁÉÍÓÚÜÑ]+)*$/.test(cleaned)) {
+                return { valid: false, reason: 'Solo se permiten letras reales (sin números ni caracteres especiales).' };
+            }
+
+            const tokens = cleaned.split(/[\s'-]+/).filter(Boolean);
+            const mainTokens = tokens.filter(t => !NAME_CONNECTORS.has(normalizeSpanishToken(t)));
+
+            if (mainTokens.length === 0) {
+                return { valid: false, reason: 'Debe ingresar un nombre o apellido real, no solo conectores.' };
+            }
+
+            const dictionary = fieldType === 'prenombres' ? REAL_PERUVIAN_NAMES : REAL_PERUVIAN_SURNAMES;
+            let matchedCatalog = false;
+
+            for (const rawTok of mainTokens) {
+                const tok = normalizeSpanishToken(rawTok);
+
+                if (tok.length < 2 || tok.length > 25) {
+                    return { valid: false, reason: `"${rawTok}" no tiene una longitud válida para un nombre real.` };
+                }
+                if (FAKE_NAME_BLACKLIST.has(tok)) {
+                    return { valid: false, reason: `"${rawTok}" no corresponde a un nombre o apellido real.` };
+                }
+
+                // Si coincide directamente con el catálogo onomástico peruano/hispano, es válido
+                if (dictionary.has(tok) || REAL_PERUVIAN_NAMES.has(tok) || REAL_PERUVIAN_SURNAMES.has(tok)) {
+                    matchedCatalog = true;
+                    continue;
+                }
+
+                // Filtros anti-texto aleatorio / teclazos
+                if (/(.)\1{2,}/.test(tok)) {
+                    return { valid: false, reason: `"${rawTok}" contiene letras repetidas que no existen en un nombre real.` };
+                }
+                if (/^([A-Z]{2})\1{1,}$/.test(tok)) {
+                    return { valid: false, reason: `"${rawTok}" parece un patrón repetitivo ficticio.` };
+                }
+                if (/(QWERT|ASDF|ZXCV|SDFG|DFGH|FGHJ|GHJK|HJKL|QAZ|WSX|EDC|RFV)/.test(tok)) {
+                    return { valid: false, reason: `"${rawTok}" parece una secuencia de teclado inválida.` };
+                }
+
+                const vowels = (tok.match(/[AEIOU]/g) || []).length;
+                const consonants = (tok.match(/[BCDFGHJKLMNPQRSTVWXYZ]/g) || []).length;
+
+                if (vowels === 0 || consonants === 0) {
+                    return { valid: false, reason: `"${rawTok}" carece de estructura silábica real (vocales y consonantes).` };
+                }
+                if (/[BCDFGHJKLMNPQRSTVWXYZ]{4,}/.test(tok) || /[AEIOU]{4,}/.test(tok)) {
+                    return { valid: false, reason: `"${rawTok}" no tiene una estructura fonética válida.` };
+                }
+                // Q sin U (excepto al final), o proporciones imposibles de vocales
+                if (/Q(?!U)/.test(tok) && !tok.endsWith('Q')) {
+                    return { valid: false, reason: `"${rawTok}" contiene combinaciones ortográficas inválidas.` };
+                }
+                if (tok.length >= 4 && (vowels / tok.length < 0.22 || vowels / tok.length > 0.78)) {
+                    return { valid: false, reason: `"${rawTok}" no parece un nombre o apellido real reconocible.` };
+                }
+            }
+
+            return { valid: true, matchedCatalog };
+        }
+
+        function validateFullIdentityNames(paterno, materno, prenombres) {
+            const rPat = validateRealNameField(paterno, 'paterno');
+            if (!rPat.valid) return { valid: false, message: `Primer Apellido: ${rPat.reason}` };
+
+            const rMat = validateRealNameField(materno, 'materno');
+            if (!rMat.valid) return { valid: false, message: `Segundo Apellido: ${rMat.reason}` };
+
+            const rPre = validateRealNameField(prenombres, 'prenombres');
+            if (!rPre.valid) return { valid: false, message: `Prenombres: ${rPre.reason}` };
+
+            const nPat = normalizeSpanishToken(paterno);
+            const nMat = normalizeSpanishToken(materno);
+            const nPre = normalizeSpanishToken(prenombres);
+
+            if (nPat === nPre && nMat === nPre) {
+                return { valid: false, message: 'Los nombres y ambos apellidos no pueden ser idénticos.' };
+            }
+
+            const catalogHits = [rPat.matchedCatalog, rMat.matchedCatalog, rPre.matchedCatalog].filter(Boolean).length;
+            return {
+                valid: true,
+                catalogHits,
+                message: catalogHits >= 2
+                    ? 'Nombres y apellidos verificados en el catálogo onomástico peruano.'
+                    : 'Nombres y apellidos con estructura real y fonética válida.'
+            };
+        }
+
+        function parseLocalDate(dateStr) {
+            if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dt = new Date(y, m - 1, d);
+            if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+            return dt;
+        }
+
+        function validateVitalStatus(birthDateStr, issueDateStr) {
+            const birth = parseLocalDate(birthDateStr);
+            if (!birth) {
+                return { valid: false, message: 'Ingrese una fecha de nacimiento válida.' };
+            }
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            if (birth > today) {
+                return { valid: false, message: 'La fecha de nacimiento no puede ser posterior a la fecha actual.' };
+            }
+
+            const age = calculateAge(birthDateStr);
+            const birthYear = birth.getFullYear();
+            const minLivingYear = today.getFullYear() - MAX_LIVING_AGE;
+
+            if (birthYear < minLivingYear || age > MAX_LIVING_AGE) {
+                return {
+                    valid: false,
+                    message: `Año de nacimiento (${birthYear} — ${age} años) fuera de rango vital verificable (máx. ${MAX_LIVING_AGE} años). Verifique que la persona esté viva.`
+                };
+            }
+
+            if (age < 18) {
+                return {
+                    valid: false,
+                    message: `Edad calculada: ${age} años. Debe ser mayor de 18 años según fecha de nacimiento RENIEC.`
+                };
+            }
+
+            if (issueDateStr) {
+                const issue = parseLocalDate(issueDateStr);
+                if (!issue) {
+                    return { valid: false, message: 'Ingrese una fecha de emisión de DNI válida.' };
+                }
+                if (issue > today) {
+                    return { valid: false, message: 'La fecha de emisión del DNI no puede ser futura.' };
+                }
+                if (issue <= birth) {
+                    return { valid: false, message: 'La fecha de emisión del DNI no puede ser anterior o igual al nacimiento.' };
+                }
+                if (issue.getFullYear() < 1995) {
+                    return { valid: false, message: 'La fecha de emisión del DNI no es coherente (RENIEC emite DNI desde 1995).' };
+                }
+                if (today.getFullYear() - issue.getFullYear() > 25) {
+                    return { valid: false, message: 'La fecha de emisión supera los 25 años de antigüedad y no acredita vigencia actual.' };
+                }
+            }
+
+            const seniorNote = age >= 95 ? ' (Adulto mayor activo)' : '';
+            return {
+                valid: true,
+                age,
+                message: `Vigencia vital verificada: ${age} años (Nacido en ${birthYear})${seniorNote} — Persona viva en rango demográfico válido.`
+            };
+        }
+
+        function liveValidateIdentityFields() {
+            const paterno = document.getElementById('reg-paterno')?.value || '';
+            const materno = document.getElementById('reg-materno')?.value || '';
+            const prenombres = document.getElementById('reg-prenombres')?.value || '';
+            const birthDate = document.getElementById('reg-birth')?.value || '';
+            const issueDate = document.getElementById('reg-issue')?.value || '';
+
+            const nameBox = document.getElementById('name-validation-feedback');
+            if (nameBox) {
+                if (!paterno.trim() && !materno.trim() && !prenombres.trim()) {
+                    nameBox.classList.add('hidden');
+                } else if (paterno.trim() && materno.trim() && prenombres.trim()) {
+                    const res = validateFullIdentityNames(paterno, materno, prenombres);
+                    nameBox.classList.remove('hidden');
+                    if (res.valid) {
+                        nameBox.className = 'text-xs px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 font-semibold flex items-center gap-2';
+                        nameBox.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i><span>${res.message}</span>`;
+                    } else {
+                        nameBox.className = 'text-xs px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 font-semibold flex items-center gap-2';
+                        nameBox.innerHTML = `<i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 shrink-0"></i><span>${res.message}</span>`;
+                    }
+                    lucide.createIcons();
+                } else {
+                    nameBox.classList.add('hidden');
+                }
+            }
+
+            const vitalBox = document.getElementById('vital-validation-feedback');
+            if (vitalBox) {
+                if (!birthDate) {
+                    vitalBox.classList.add('hidden');
+                } else {
+                    const res = validateVitalStatus(birthDate, issueDate);
+                    vitalBox.classList.remove('hidden');
+                    if (res.valid) {
+                        vitalBox.className = 'text-xs px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 font-semibold flex items-center gap-2';
+                        vitalBox.innerHTML = `<i data-lucide="heart-pulse" class="w-4 h-4 text-emerald-600 shrink-0"></i><span>${res.message}</span>`;
+                    } else {
+                        vitalBox.className = 'text-xs px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 font-semibold flex items-center gap-2';
+                        vitalBox.innerHTML = `<i data-lucide="alert-circle" class="w-4 h-4 text-rose-600 shrink-0"></i><span>${res.message}</span>`;
+                    }
+                    lucide.createIcons();
+                }
+            }
+        }
+
         function getCurrentUser() {
             if (!appState.currentUserDNI) return null;
             return appState.users.find(u => u.dni === appState.currentUserDNI) || null;
@@ -1297,7 +1584,7 @@
 
         function calculateAge(birthDateStr) {
             const today = new Date();
-            const birth = new Date(birthDateStr);
+            const birth = parseLocalDate(birthDateStr) || new Date(birthDateStr);
             let age = today.getFullYear() - birth.getFullYear();
             const m = today.getMonth() - birth.getMonth();
             if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
@@ -1369,8 +1656,19 @@
                 return;
             }
 
-            if (calculateAge(birthDate) < 18) {
-                showToast("Debe ser mayor de 18 años según fecha de nacimiento RENIEC para participar.", "error");
+            // Validación de nombres y apellidos reales (onomástica y fonética)
+            const nameCheck = validateFullIdentityNames(paterno, materno, prenombres);
+            if (!nameCheck.valid) {
+                liveValidateIdentityFields();
+                showToast(nameCheck.message, "error");
+                return;
+            }
+
+            // Validación de año de nacimiento, vigencia del DNI y rango vital (persona viva)
+            const vitalCheck = validateVitalStatus(birthDate, issueDate);
+            if (!vitalCheck.valid) {
+                liveValidateIdentityFields();
+                showToast(vitalCheck.message, "error");
                 return;
             }
 
@@ -1403,6 +1701,8 @@
             saveState();
 
             document.getElementById('register-form').reset();
+            document.getElementById('name-validation-feedback')?.classList.add('hidden');
+            document.getElementById('vital-validation-feedback')?.classList.add('hidden');
             closeAuthModal();
             renderAll();
             switchTab('mi-ficha');
